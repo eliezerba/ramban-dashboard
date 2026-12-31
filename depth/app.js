@@ -15,11 +15,12 @@
   const analysisDecompRows = () => state.includeMarginalia ? (Q['פירוק_התפזרות'] || []) : defaultDecompRows();
   const sectionMap = Object.fromEntries(Object.entries(PACK.sectionMap || {}).map(([k,v]) => [String(k), v]));
   const nameMap = PACK.nameMap || {};
+  const tabScroll={},tabKey={},INNER='.table-wrap,.heatmap-shell,.text-card-body,.metric-heat-table,.network-detail';
   const reports = PACK.reports || {};
   const RESEARCH = window.RAMBAN_RESEARCH_STORIES || {stories:[],aux:[]};
 
   const state = {
-    tab: 'reports',
+    tab: new URLSearchParams(location.search).get('tab') || 'reports',
     section: sectionMap['15'] ? '15' : Object.keys(sectionMap)[0],
     a: 'MeiratEinayim',
     b: 'SaportaOxford1645',
@@ -78,13 +79,7 @@
   const closenessMap = new Map((Q['קרבה_לרמבן'] || []).map(r => [canon(r.commentator), r]));
   const oldSectionSummary = OLD.sectionSummary || {};
   const oldCommentatorSummary = OLD.commentatorSummary || {};
-  const TYPE_COLOR_MAP = {
-    BiblicalFigure:'#3f78a8', BiblicalQuotation:'#b25f38', BiblicalSource:'#8c6b3f', Book:'#6d7f8d',
-    CommentaryTypeOrMethod:'#9b5f8d', HalakhicConcept:'#a17b16', HistoricalEventOrPeriod:'#7661a8',
-    KabbalisticConcept:'#744b8e', KabbalisticWork:'#915f82', LegalReference:'#8b7046', TalmudicSource:'#526e9e', MidrashicOrRabbinicWork:'#5f7e9a', OtherConcept:'#7f8582',
-    PhysicalObject:'#a66d52', Place:'#4b8b76', RabbinicAuthority:'#97622d', ReligiousPractice:'#3f8e99',
-    SpiritualEntity:'#5772b5', TheologicalConcept:'#b04f65', TraditionOrAttribution:'#628052', Unknown:'#7d8580'
-  };
+  const TYPE_COLOR_MAP = {KabbalisticConcept:'#7b3fa0',TheologicalConcept:'#7b3fa0',SpiritualEntity:'#7b3fa0',BiblicalQuotation:'#0b8583',BiblicalSource:'#0b8583',BiblicalFigure:'#c2307a',RabbinicAuthority:'#7d5a3c',MidrashicOrRabbinicWork:'#7d5a3c',TalmudicSource:'#7d5a3c',KabbalisticWork:'#7d5a3c',Book:'#7d5a3c',HalakhicConcept:'#4f8a1c',ReligiousPractice:'#4f8a1c',LegalReference:'#4f8a1c',TraditionOrAttribution:'#5b6b76',CommentaryTypeOrMethod:'#5b6b76',PhysicalObject:'#a88a00',Place:'#a88a00',OtherConcept:'#a88a00',HistoricalEventOrPeriod:'#a88a00',Unknown:'#a88a00'};
   const PREDICATE_COLOR_MAP = {
     appearsIn:'#6587a2', causes:'#c44e52', cites:'#7a68a6', commentedOn:'#8172b3', correspondsTo:'#3f8d78', disagreedWith:'#b84747', forbids:'#9d3f52', permits:'#4e8a68', requires:'#a67239',
     derivedFrom:'#9a6a3a', explains:'#d06d36', hasChild:'#8d6a5e', hasPart:'#4f7e94', isA:'#536a7a',
@@ -173,7 +168,9 @@
     updateContextCaption();
     updateContextBarVisibility();
     setupInfoSystem();
-    renderActive();
+    if(!els.views[state.tab])state.tab='journey';
+    Object.entries(els.views).forEach(([k,v])=>v.classList.toggle('is-active',k===state.tab));updateContextBarVisibility();
+    Promise.resolve(renderActive()).finally(()=>{if(parent!==window)parent.postMessage({r3:'ready',tab:state.tab},'*')});
   }
 
   function populateControls() {
@@ -228,11 +225,33 @@
     });
   }
 
-  function switchTab(tab) {
-    state.tab = tab;
+  // ---------- גרסה 3: יציבות ----------
+  const stateKey=()=>{const{tab,...x}=state;return JSON.stringify(x)};
+  function steady(view,fn){
+    const root=els.views[view],seen=!!root.childElementCount,h=root.offsetHeight;
+    const inner=[...root.querySelectorAll(INNER)].map(e=>[e.scrollTop,e.scrollLeft]),open=[...root.querySelectorAll('details')].map(e=>e.open),f=document.activeElement,fid=f&&root.contains(f)?f.id:'';
+    if(h)root.style.minHeight=h+'px';
+    const slow=setTimeout(()=>root.classList.add('is-busy'),350);
+    const done=()=>{clearTimeout(slow);root.classList.remove('is-busy');
+      if(seen){root.querySelectorAll(INNER).forEach((e,i)=>{if(inner[i]){e.scrollTop=inner[i][0];e.scrollLeft=inner[i][1]}});const D=root.querySelectorAll('details');if(D.length===open.length)D.forEach((e,i)=>{if(open[i])e.open=true});if(fid)document.getElementById(fid)?.focus({preventScroll:true})}
+      try{decorateDashboardHelp(root)}catch(e){}
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{root.style.minHeight=''}))};
+    let r;try{r=fn()}catch(e){done();throw e}
+    if(r&&r.then)return r.finally(done);done();return r;
+  }
+  function tell(){if(parent!==window)parent.postMessage({r3:'tab',tab:state.tab},'*')}
+  async function showTab(tab){if(!els.views[tab]||tab===state.tab)return;const key=stateKey();if(tabKey[tab]===key&&els.views[tab].childElementCount){setTab(tab);scrollTo({top:tabScroll[tab]||0,behavior:'instant'});scheduleViewportRefresh();return}const y=tabScroll[tab]||0;await switchTab(tab);scrollTo({top:y,behavior:'instant'})}
+  addEventListener('message',e=>{if(e.source===parent&&e.data?.r3==='show')showTab(e.data.tab)});
+  function setTab(tab) {
+    tabScroll[state.tab]=scrollY;tabKey[state.tab]=stateKey();
+    state.tab = tab;setTimeout(()=>{livePinned=false;document.getElementById('liveChartTooltip')?.classList.remove('is-visible','is-pinned')},0);
     els.tabs.forEach(b => {const active=b.dataset.tab===tab;b.classList.toggle('is-active',active);b.setAttribute('aria-selected',String(active));});
     Object.entries(els.views).forEach(([k,v]) => v.classList.toggle('is-active', k === tab));
     updateContextBarVisibility();
+    tell();
+  }
+  async function switchTab(tab) {
+    const moved=tab!==state.tab;setTab(tab);if(moved)scrollTo({top:0,behavior:'instant'});
     return renderActive();
   }
 
@@ -287,11 +306,12 @@
   }
 
   /* -------------------- JOURNEY -------------------- */
-  async function renderJourney() {
+  function renderJourney(){return steady('journey',renderJourney0)}
+  async function renderJourney0(){
     const root = els.views.journey;
     const renderTicket=++journeyRenderVersion;
     const requestedSection=String(state.section);
-    root.innerHTML = skeleton('טוען את שכבת הטקסט והרשת…');
+    if(!root.childElementCount)root.innerHTML=skeleton('טוען את שכבת הטקסט והרשת…');
     try{await ensureSection(requestedSection);}catch(err){if(renderTicket===journeyRenderVersion)root.innerHTML=`<div class="notice error">אי אפשר לטעון את קובץ הקטע §${esc(requestedSection)}. ודאו שכל תיקיית data/sections הועלתה לאתר. <button class="small-btn" id="retrySection">נסה שוב</button></div>`;root.querySelector('#retrySection')?.addEventListener('click',()=>renderJourney());return;}
     if(renderTicket!==journeyRenderVersion||state.tab!=='journey')return;
 
@@ -532,8 +552,9 @@
   }
 
   /* -------------------- COMMENTATOR -------------------- */
-  async function renderCommentator(){
-    const root=els.views.commentator;root.innerHTML=skeleton('טוען פרופיל פרשן…');
+  function renderCommentator(){return steady('commentator',renderCommentator0)}
+  async function renderCommentator0(){
+    const root=els.views.commentator;if(!root.childElementCount)root.innerHTML=skeleton('טוען פרופיל פרשן…');
     await ensureCommentator(state.a);
     const c=window.RAMBAN_V2_COMMENTATORS[toOldId(state.a)] || null;
     const summary=oldCommentatorSummary[toOldId(state.a)] || null;
@@ -640,7 +661,8 @@
   function renderDistributionBars(container,rows,labelFn,colorFn){if(!container)return;const top=(rows||[]).slice(0,14),max=Math.max(1,...top.map(x=>x[1]));container.innerHTML=top.length?`<div class="mini-bars">${top.map(([k,v])=>`<div class="mini-bar-row"><span>${esc(labelFn(k))}</span><i><b style="width:${Math.max(2,100*v/max)}%;background:${colorFn(k)}"></b></i><strong>${fmt(v,0)}</strong></div>`).join('')}</div>`:'<div class="notice">אין נתון.</div>'}
 
   /* -------------------- CORPUS -------------------- */
-  function renderCorpus(){
+  function renderCorpus(){return steady('corpus',renderCorpus0)}
+  function renderCorpus0(){
     const root=els.views.corpus;
     root.innerHTML=`
       <section class="panel">
@@ -700,8 +722,9 @@
   }
 
   /* -------------------- CLUSTERS / DISPERSION -------------------- */
-  async function renderClusters(){
-    const root=els.views.clusters;root.innerHTML=skeleton('טוען את נתוני האשכולות מכל הקטעים…');
+  function renderClusters(){return steady('clusters',renderClusters0)}
+  async function renderClusters0(){
+    const root=els.views.clusters;if(!root.childElementCount)root.innerHTML=skeleton('טוען את נתוני האשכולות מכל הקטעים…');
     await ensureAllSections();
     const meta=sectionMap[state.section]||{};
     root.innerHTML=`
@@ -896,7 +919,8 @@
 
 
   /* -------------------- V7: DISPERSION LAB -------------------- */
-  async function renderDispersionLab(){
+  function renderDispersionLab(){return steady('dispersion',renderDispersionLab0)}
+  async function renderDispersionLab0(){
     const root=els.views.dispersion;if(!root)return;
     const allRows=Q['פירוק_התפזרות']||[];
     const sections=sortSections([...new Set(allRows.map(r=>String(r.section)))]);
@@ -1070,7 +1094,8 @@
   function renderDispersionFilteredTable(rows){if(!rows.length)return '<div class="notice">אין נקודות המתאימות למסננים.</div>';return `<div class="table-wrap" style="max-height:520px"><table class="data-table"><thead><tr><th>קטע</th><th>פרשן א׳</th><th>פרשן ב׳</th><th>מוקד</th><th>קריאה</th><th>raw</th><th>bits</th><th>מושגים</th><th>טענות</th></tr></thead><tbody>${rows.map(r=>`<tr class="clickable" data-disp-row="${r._index}"><td>§${esc(r.section)}</td><td>${esc(displayName(r.a))}</td><td>${esc(displayName(r.b))}</td><td class="num">${fmt(r.locus_overlap)}</td><td class="num">${fmt(r.reading_agreement)}</td><td class="num">${fmt(r.raw)}</td><td class="num">${fmt(r.bits)}</td><td class="num">${fmt(r.n_shared_concepts,0)}</td><td class="num">${fmt(r.n_comparable_claims,0)}</td></tr>`).join('')}</tbody></table></div>${rows.length>=300?'<div class="tiny muted">מוצגות 300 השורות הראשונות של המסנן; כל הנקודות עדיין מופיעות בגרף.</div>':''}`}
 
   /* -------------------- V10 WITNESSES / IDENTITY -------------------- */
-  function renderWitnesses(){
+  function renderWitnesses(){return steady('witnesses',renderWitnesses0)}
+  function renderWitnesses0(){
     const root=els.views.witnesses;
     const ids={a:'DaatChacham_Vat107_Main',b:'DaatChacham_Vat214_Main',m:'DaatChacham_Vat214_Marginalia',u:'UnKnownVatikan214',r:'RAMBAN'};
     const sig=(a,b)=>{const row=(OLD.global.signatureMatrixRows||[]).find(r=>r['']===a);return num(row?.[b])};
@@ -1098,7 +1123,8 @@
   }
 
   /* -------------------- REPORTS -------------------- */
-  function renderReports(){
+  function renderReports(){return steady('reports',renderReports0)}
+  function renderReports0(){
     const root=els.views.reports;
     if(!root.querySelector('#reportsModeContent')){
       root.innerHTML='<section class="reports-mode-shell"><div class="reports-mode-tabs" role="tablist" aria-label="סוג דוח"><button type="button" id="reporttab-research" role="tab" aria-controls="reportpanel-research" class="reports-mode-tab" data-mode="research"><span><strong>דוחות תוכניים</strong><small>תשע תובנות מחקריות</small></span></button><button type="button" id="reporttab-technical" role="tab" aria-controls="reportpanel-technical" class="reports-mode-tab" data-mode="technical"><span><strong>דוחות טכניים</strong><small>שיטות, נתונים ובקרת איכות</small></span></button><button type="button" id="reporttab-questions" role="tab" aria-controls="reportpanel-questions" class="reports-mode-tab" data-mode="questions"><span><strong>ארבע שאלות המחקר</strong><small>שאלה, תשובה מלאה ומסקנה</small></span></button></div><div class="reports-mode-content" id="reportsModeContent"><div id="reportpanel-research" role="tabpanel" aria-labelledby="reporttab-research"></div><div id="reportpanel-technical" role="tabpanel" aria-labelledby="reporttab-technical"></div><div id="reportpanel-questions" role="tabpanel" aria-labelledby="reporttab-questions"></div></div></section>';
@@ -1128,7 +1154,7 @@
       </section>
     </div>`;
     root.querySelector('#downloadTechnicalReport')?.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([r.content||''],{type:'text/markdown;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=(r.file||'report.md').split('/').pop();link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-    root.querySelectorAll('[data-report]').forEach(b=>b.addEventListener('click',()=>{state.reportId=b.dataset.report;renderReports();window.scrollTo({top:0,behavior:'smooth'});}));
+    root.querySelectorAll('[data-report]').forEach(b=>b.addEventListener('click',()=>{state.reportId=b.dataset.report;renderReports();window.scrollTo({top:0,behavior:'instant'});}));
   }
 
 
@@ -1252,7 +1278,8 @@
   }
 
   /* -------------------- DATA / QA -------------------- */
-  function renderDataQA(){
+  function renderDataQA(){return steady('data',renderDataQA0)}
+  function renderDataQA0(){
     const root=els.views.data;
     const qa=computeQA();
     const rawOptions=[...Object.keys(Q).map(k=>['q:'+k,'כימות: '+k]),...Object.keys(OLD.global||{}).map(k=>['o:'+k,'ישן: '+k])];
@@ -1430,7 +1457,7 @@
       let label=null;const smartLabel=activeEdges.length<=85||opts.predicate&&opts.predicate!=='all'||!['relatedTo','mentions','appearsIn'].includes(p);if(opts.edgeLabels&&smartLabel&&(!opts.predicate||opts.predicate==='all'||p===opts.predicate)){label=document.createElementNS(svgNS,'text');label.setAttribute('class','net-edge-label');label.setAttribute('fill',ec);label.style.fill=ec;const pt=quadraticMidpoint(s,t,curve);label.setAttribute('x',pt.x);label.setAttribute('y',pt.y-5);label.textContent=truncate(predicateLabel(p),22);edgeLayer.appendChild(label)}edgeEls.push({e,path,label,geom});
     });
     const nodeEls=[];
-    nodes.forEach(n=>{const g=document.createElementNS(svgNS,'g');g.setAttribute('class','net-node');g.setAttribute('transform',`translate(${n.x},${n.y})`);const r=nodeRadius(n,degree.get(n.id)||0);const shape=document.createElementNS(svgNS,(n.type==='BiblicalQuotation'||n.type==='BiblicalSource')?'rect':'circle');if(shape.tagName==='rect'){shape.setAttribute('x',-r*1.25);shape.setAttribute('y',-r*.72);shape.setAttribute('width',r*2.5);shape.setAttribute('height',r*1.44);shape.setAttribute('rx','4')}else shape.setAttribute('r',r);shape.setAttribute('fill',nodeFill(n));shape.setAttribute('class','net-node-shape');if(opts.ownerStyle){shape.setAttribute('stroke',colorMode==='owner'?typeColor(n.type):ownerVisualColor(n.owners,opts.ownerLayout,opts.defaultOwner));shape.setAttribute('stroke-width','3.0')}else if(n.owners?.length>1){shape.setAttribute('stroke','#183f37');shape.setAttribute('stroke-width','3.3')}const title=document.createElementNS(svgNS,'title');title.textContent=`${n.label} · ${typeLabel(n.type)} (${n.type||''})`;shape.appendChild(title);g.appendChild(shape);if(opts.labels){const t=document.createElementNS(svgNS,'text');t.setAttribute('x',r+5);t.setAttribute('y','4');const d=degree.get(n.id)||0;t.textContent=truncate(n.label,nodes.length>110&&d<3?18:31);g.appendChild(t)}
+    nodes.forEach(n=>{const g=document.createElementNS(svgNS,'g');g.setAttribute('class','net-node'+((degree.get(n.id)||0)<3?' minor':''));g.setAttribute('transform',`translate(${n.x},${n.y})`);const r=nodeRadius(n,degree.get(n.id)||0);const shape=document.createElementNS(svgNS,(n.type==='BiblicalQuotation'||n.type==='BiblicalSource')?'rect':'circle');if(shape.tagName==='rect'){shape.setAttribute('x',-r*1.25);shape.setAttribute('y',-r*.72);shape.setAttribute('width',r*2.5);shape.setAttribute('height',r*1.44);shape.setAttribute('rx','4')}else shape.setAttribute('r',r);shape.setAttribute('fill',nodeFill(n));shape.setAttribute('class','net-node-shape');if(opts.ownerStyle){shape.setAttribute('stroke',colorMode==='owner'?typeColor(n.type):ownerVisualColor(n.owners,opts.ownerLayout,opts.defaultOwner));shape.setAttribute('stroke-width','3.0')}else if(n.owners?.length>1){shape.setAttribute('stroke','#183f37');shape.setAttribute('stroke-width','3.3')}const title=document.createElementNS(svgNS,'title');title.textContent=`${n.label} · ${typeLabel(n.type)} (${n.type||''})`;shape.appendChild(title);g.appendChild(shape);if(opts.labels){const t=document.createElementNS(svgNS,'text');t.setAttribute('x','0');t.setAttribute('y',r+2);t.setAttribute('dy','1em');t.setAttribute('text-anchor','middle');const d=degree.get(n.id)||0;t.textContent=truncate(n.label,nodes.length>110&&d<3?18:31);g.appendChild(t)}
       g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',`${n.label} · ${typeLabel(n.type)} · פתח פרטי צומת`);g.addEventListener('mouseenter',()=>highlight(n.id));g.addEventListener('mouseleave',clearHighlight);g.addEventListener('focus',()=>highlight(n.id));g.addEventListener('blur',clearHighlight);const activateNode=()=>opts.onSelect?.({kind:'node',node:n,edges:activeEdges.filter(e=>e.source===n.id||e.target===n.id)});g.addEventListener('click',ev=>{ev.stopPropagation();activateNode()});g.addEventListener('keydown',ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();activateNode()}});
       let dragging=false;g.addEventListener('pointerdown',ev=>{ev.stopPropagation();dragging=true;g.setPointerCapture(ev.pointerId)});g.addEventListener('pointermove',ev=>{if(!dragging)return;const p=svgPoint(svg,ev.clientX,ev.clientY,zoom,tx,ty,W,H);n.x=p.x;n.y=p.y;g.setAttribute('transform',`translate(${n.x},${n.y})`);redrawEdges()});g.addEventListener('pointerup',()=>dragging=false);nodeLayer.appendChild(g);nodeEls.push({n,g});
     });
@@ -1439,13 +1466,13 @@
     const legend=document.createElement('div');legend.className='network-legend-panel';
     const ownerLegend=opts.ownerStyle?ownerLegendHtml(opts.ownerLayout,nodes):(opts.defaultOwner?`<div class="network-owner-legend"><b>מי זה?</b><span><i style="background:${commentatorColor(opts.defaultOwner)}"></i>${esc(displayName(opts.defaultOwner))}</span></div>`:'');
     legend.innerHTML=`<div class="network-mode-caption"><strong>${colorMode==='owner'?'מי זה?':'מה זה?'}</strong><span>${colorMode==='owner'?'הצבע הראשי מייצג את בעל הרשת/החפיפה; המסגרת שומרת את סוג הישות.':'צבע הצומת מייצג סוג ישות וצבע הקשת מייצג סוג יחס; בחפיפה המסגרת מראה בעלות.'}</span></div>${colorMode==='owner'?ownerLegend:`<div class="network-legend-row"><b>סוגי צמתים</b>${types.map(t=>`<span><i class="legend-dot" style="background:${typeColor(t)}"></i>${esc(typeLabel(t))}<small>${typeCounts.get(t)||0}</small></span>`).join('')}</div><div class="network-legend-row"><b>סוגי קשרים</b>${predicates.map(p=>`<span class="${opts.predicate&&opts.predicate!=='all'&&opts.predicate!==p?'is-muted':''}"><i class="relation-line" style="--rel-color:${predicateColor(p)}"></i>${esc(predicateLabel(p))}<small>${esc(p)} · ${predicateCounts.get(p)||0}</small></span>`).join('')}</div>${ownerLegend}`}`;container.appendChild(legend);
-    function applyTransform(){viewport.setAttribute('transform',`translate(${tx} ${ty}) scale(${zoom})`)}
-    function fit(){const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);const minX=Math.min(...xs)-38,maxX=Math.max(...xs)+100,minY=Math.min(...ys)-45,maxY=Math.max(...ys)+70;const bw=Math.max(1,maxX-minX),bh=Math.max(1,maxY-minY);zoom=Math.max(.38,Math.min(1.55,Math.min((W-90)/bw,(H-145)/bh)));tx=W/2-((minX+maxX)/2)*zoom;ty=(H-40)/2-((minY+maxY)/2)*zoom;applyTransform()}
+    function applyTransform(){viewport.setAttribute('transform',`translate(${tx} ${ty}) scale(${zoom})`);const rs=Math.min((svg.clientWidth||W)/W,(svg.clientHeight||H)/H)||1,k=zoom*rs;viewport.style.setProperty('--nl',Math.max(11,Math.min(30,12.5/k)).toFixed(1)+'px');viewport.style.setProperty('--el',Math.max(9,Math.min(24,10.5/k)).toFixed(1)+'px');viewport.classList.toggle('dense',nodes.length>45&&k<.95)}
+    function fit(){const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);const minX=Math.min(...xs)-38,maxX=Math.max(...xs)+100,minY=Math.min(...ys)-45,maxY=Math.max(...ys)+70;const bw=Math.max(1,maxX-minX),bh=Math.max(1,maxY-minY);zoom=Math.max(.38,Math.min(1.55,Math.min((W-90)/bw,(H-60)/bh)));tx=W/2-((minX+maxX)/2)*zoom;ty=H/2-((minY+maxY)/2)*zoom;applyTransform()}
     function highlight(id){const hot=adj.get(id)||new Set();nodeEls.forEach(x=>x.g.classList.toggle('is-dim',x.n.id!==id&&!hot.has(x.n.id)));nodeEls.find(x=>x.n.id===id)?.g.classList.add('is-hot');edgeEls.forEach(x=>{const visible=!x.path.classList.contains('is-filtered');const h=visible&&(x.e.source===id||x.e.target===id);x.path.classList.toggle('is-dim',visible&&!h);x.path.classList.toggle('is-hot',h);if(x.label)x.label.classList.toggle('is-dim',!h)});}
     function clearHighlight(){nodeEls.forEach(x=>x.g.classList.remove('is-dim','is-hot'));edgeEls.forEach(x=>{x.path.classList.remove('is-dim','is-hot');x.label?.classList.remove('is-dim')})}
     function redrawEdges(){edgeEls.forEach(({e,path,label,geom})=>{const s=nodeBy.get(e.source),t=nodeBy.get(e.target);path.setAttribute('d',curvedPath(s,t,geom.curve));if(label){const pt=quadraticMidpoint(s,t,geom.curve);label.setAttribute('x',pt.x);label.setAttribute('y',pt.y-5)}})}
     function zoomBy(factor){zoom=Math.max(.28,Math.min(4.2,zoom*factor));applyTransform()}
-    svg.addEventListener('wheel',ev=>{ev.preventDefault();zoomBy(ev.deltaY<0?1.12:.89)},{passive:false});
+    svg.addEventListener('wheel',ev=>{if(!ev.ctrlKey&&!ev.metaKey)return;ev.preventDefault();zoomBy(ev.deltaY<0?1.12:.89)},{passive:false});
     svg.addEventListener('pointerdown',ev=>{if(ev.target.closest?.('.net-node'))return;pan=true;panStart={x:ev.clientX,y:ev.clientY,tx,ty};svg.setPointerCapture(ev.pointerId)});svg.addEventListener('pointermove',ev=>{if(!pan)return;tx=panStart.tx+(ev.clientX-panStart.x)*(W/svg.clientWidth);ty=panStart.ty+(ev.clientY-panStart.y)*(H/svg.clientHeight);applyTransform()});svg.addEventListener('pointerup',()=>pan=false);svg.addEventListener('dblclick',fit);
     fit();
     container.__rvFit=fit;
@@ -1533,7 +1560,7 @@
     inner.insertAdjacentHTML('beforeend',`<div class="hm-corner"></div>${cols.map(c=>`<div class="hm-col" title="${escAttr(colName(c))}">${esc(truncate(colName(c),38))}</div>`).join('')}`);
     rows.forEach(r=>{inner.insertAdjacentHTML('beforeend',`<div class="hm-row" title="${escAttr(rowName(r))}">${esc(rowName(r))}</div>`);cols.forEach(c=>{const v=valueFn(r,c),btn=document.createElement('button');btn.className='hm-cell'+(Number.isFinite(v)?'':' missing');if(Number.isFinite(v)){btn.style.background=heatColor(v,min,max);if(opts.showValues){btn.textContent=fmt(v,2);const tt=(v-min)/(max-min||1);if(tt>.64)btn.style.color='#fff';}btn.title=opts.title?opts.title(r,c,v):`${rowName(r)} × ${colName(c)}: ${fmt(v)}`;btn.addEventListener('click',()=>opts.onClick?.(r,c,v));}else btn.title=`${rowName(r)} × ${colName(c)}: אין נתון`;btn.setAttribute('aria-label',btn.title);inner.appendChild(btn)})});grid.appendChild(inner);container.innerHTML=`<div class="heatmap-legend"><span>${fmt(min)}</span><span class="legend-gradient"></span><span>${fmt(max)}</span><span>· אפור = אין נתון</span></div>`;container.appendChild(grid);
   }
-  function heatColor(v,min,max){let t=(v-min)/(max-min);t=Math.max(0,Math.min(1,t));if(min<0&&max>0){if(v<0){const u=Math.min(1,Math.abs(v/min));return `rgb(${Math.round(238-35*u)},${Math.round(238-20*u)},${Math.round(242-5*u)})`}}const a=[246,241,232],b=[132,67,43];const q=t*.92;return `rgb(${Math.round(a[0]+(b[0]-a[0])*q)},${Math.round(a[1]+(b[1]-a[1])*q)},${Math.round(a[2]+(b[2]-a[2])*q)})`}
+  function heatColor(v,min,max){let t=(v-min)/(max-min);t=Math.max(0,Math.min(1,t));if(min<0&&max>0){if(v<0){const u=Math.min(1,Math.abs(v/min));return `rgb(${Math.round(238-35*u)},${Math.round(238-20*u)},${Math.round(242-5*u)})`}}const a=[238,243,246],b=[15,61,92];const q=t*.92;return `rgb(${Math.round(a[0]+(b[0]-a[0])*q)},${Math.round(a[1]+(b[1]-a[1])*q)},${Math.round(a[2]+(b[2]-a[2])*q)})`}
 
   /* -------------------- MARKDOWN -------------------- */
   function markdownToHtml(md){
