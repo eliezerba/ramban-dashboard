@@ -1,0 +1,20 @@
+/* ההסבר שליד כל ציון: ממה באה הקרבה (לשון, מושגים, או הרמב״ן), והאם יש סימן לפער בחילוץ */
+'use strict';
+(()=>{const R=R3,{esc,pref}=R,f2=v=>v==null?'אין':v.toFixed(2),n1=(n,o,m)=>n===1?o:n+' '+m;
+const words=n=>n1(n,'מילה אחת זהה',n>1?'מילים זהות':'');
+/* המקומות שבהם החילוץ אינו אחיד בין שני הטקסטים. miss: אותן מילים, והמושג חולץ רק בצד אחד. diff: אותן מילים, ולכל צד שם אחר */
+R.gaps=(d,a,b,all)=>{const F=R.layer.data(d.id);if(!F)return{miss:[],diff:[]};const G=d.groups,ok=g=>!G[g].x&&(all||R.show(G[g])),two=c=>c===a?b:c===b?a:null,no=new Set((R.layer.ops()[d.id]||[]).filter(o=>o.k==='no').map(o=>o.c+'|'+o.l));
+ const miss=F.n.filter(([c,g])=>two(c)&&ok(g)&&!d.gn[c].has(g)&&d.gn[two(c)].has(g)&&!no.has(c+'|'+G[g].l)).map(([c,g,s])=>({c,g,s:s[0]})),seen=new Set(),diff=[];
+ F.d.forEach(([c,g,s,h,o,i,k])=>{const t=two(c);if(!t||o!==t||!ok(g)||!ok(h)||d.gn[c].has(g)||!d.gn[t].has(g)||!d.gn[c].has(h))return;const q=Math.min(g,h)+'-'+Math.max(g,h);if(seen.has(q)||no.has(c+'|'+G[g].l))return;seen.add(q);diff.push({c,g,h,s,k,i})});return{miss,diff:diff.sort((x,y)=>y.k-x.k)}};
+const from=(s,a,b)=>{const M=R.C.sec[s],z=R.zikaOf(s,a,b,pref.cats),sec=M.bad||M.ng;
+ if(R.C.by[a].family===R.C.by[b].family)return['אותו חיבור','שני עדי נוסח של חיבור אחד, ולכן הקרבה ביניהם צפויה.'];
+ if(a==='RAMBAN'||b==='RAMBAN'){const c=a==='RAMBAN'?b:a,q=R.C.quote[s]?.[c]?.q||0,k=R.K.sec[s],n=pref.cats.reduce((x,i)=>x+(k.n[c]?.[i]||0),0),r=pref.cats.reduce((x,i)=>x+(R.INQ[s].r[c]?.[i]||0),0);if(sec)return['לא ניתן לדעת','אין במקור הזה רשת תקינה של הרמב״ן.'];const p=Math.round(q*100);return q>=.15?['בעיקר מובאות',`${p}% מן הפירוש הוא לשון הרמב״ן עצמה. ${r} מתוך ${n} מושגיו נמצאים גם ברמב״ן.`]:r?['בעיקר מושגים',`רק ${p}% מן הפירוש הוא לשון הרמב״ן, ו־${r} מתוך ${n} מושגיו נמצאים גם אצלו.`]:['כמעט אין קרבה','אין ביניהם מושג משותף מן הסוגים שנבחרו.']}
+ if(!z)return['אין די חומר','באחד משני הטקסטים לא חולצו מושגים.'];
+ const L=z.words?`${words(z.words)} ברצפים שאינם מן הרמב״ן, והארוך שבהם בן ${z.run} מילים`:'אין רצף מילים משותף שאינו מן הרמב״ן',C=sec?n1(z.sh,'מושג משותף אחד','מושגים משותפים'):z.out?(z.out===1?'מושג משותף אחד שאינו ברמב״ן':z.out+' מושגים משותפים שאינם ברמב״ן'):'אין מושג משותף מעבר לרמב״ן',I=z.inR&&!sec?` עוד ${n1(z.inR,'מושג אחד משותף','מושגים משותפים')} ${z.inR===1?'נמצא':'נמצאים'} כבר ברמב״ן.`:'',tail=sec?' במקור הזה אין רשת תקינה של הרמב״ן, ולכן אי אפשר לדעת מה עבר דרכו.':'';
+ return{both:['לשון ומושגים',`${L}, וגם ${C}.${I}`],lang:['בעיקר לשון',`${L}. ברשתות כמעט אין לכך הד: ${C}.${I}`],con:['מושגים, לא לשון',`${C}, במילים אחרות. ${L}.${I}`],ram:['דרך הרמב״ן',`${n1(z.inR,'המושג המשותף','מתוך '+z.sh+' המושגים המשותפים')} ${z.inR===1?'נמצא':'נמצאים'} כבר ברמב״ן. מעבר לו: ${C}, ו${z.words?'־'+L:L}.`],none:['כמעט אין קרבה',`${C}. ${L}.`]}[z.t].map((x,i)=>i?x+tail:x)};
+R.why=(d,a,b,{link=true}={})=>{const s=d.id,raw=R.layer.make(s,{fix:pref.fix!==false}),[t,x]=from(s,a,b),g=R.gaps(raw,a,b),n=g.miss.length,same=g.diff.filter(y=>y.k===2).length,nm=l=>R.list(l.map(y=>'"'+esc(raw.groups[y.g].l)+'"'),3);let gap='';
+ if(n||same){const u=R.pairCount(raw,a,b,pref.cats).c,v=R.pairCount(R.layer.make(s,{fill:true,fix:pref.fix!==false}),a,b,pref.cats).c;
+  gap=(n?`${n===1?'מושג אחד חולץ רק אצל אחד משניהם, אף שאותן מילים':n+' מושגים חולצו רק אצל אחד משניהם, אף שאותן מילים'} כתובות גם אצל השני: ${nm(g.miss)}${n>3?' ועוד':''}. ${u!=null&&v!=null&&Math.abs(u-v)>=.005?`אחרי השלמת החילוץ ציון המושגים ${v>u?'עולה':'יורד'} מ־${f2(u)} ל־${f2(v)}.`:'השלמת החילוץ אינה משנה את הציון.'}`:'')+(same?` ${same===1?'במקום אחד אותן מילים קיבלו אצל כל אחד שם מעט שונה':'ב־'+same+' מקומות אותן מילים קיבלו אצל כל אחד שם מעט שונה'}, ולכן נספרו כמושגים נפרדים.`:'')}
+ return`<div class="why"><p><b>ממה באה הקרבה: ${t}.</b> ${x}</p><p class="${gap?'gap':'muted'}">${gap?`<b>${pref.fill&&n?'פער בחילוץ, והשכבה הדלוקה משלימה אותו.':'חשש לפער בחילוץ.'}</b> ${gap}`:'לא נמצא סימן לפער בחילוץ ביניהם במושגים שנבחרו.'}${link?` <a href="${R.href('check/'+s,{a,b})}">${gap?'לבדוק ולתקן':'לבדוק את החילוץ'}</a>`:''}</p></div>`};
+R.whyShort=(s,a,b)=>from(s,a,b)[0];
+})();

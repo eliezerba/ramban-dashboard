@@ -9,10 +9,10 @@ const api={
  $,$$,esc,script,
  section(d){S[d.id]=prep(d)},corpus(d){C=d;d.by={};d.commentators.forEach((c,i)=>{c.i=i;d.by[c.id]=c});d.sec={};d.sections.forEach((s,i)=>{s.i=i;d.sec[s.id]=s});api.C=d},
  terms(d){T=d;api.T=d},studies(d){ST=d;api.ST=d},reports(d){RP=d;api.RP=d},
- async load(id){if(!S[id])await script('data/sections/'+id+'.js');return S[id]},
- async need(n){if(!api[{terms:'T',studies:'ST',reports:'RP',cluster:'K',inq:'INQ'}[n]])await script('data/'+n+'.js')}
+ async load0(id){if(!S[id])await script('data/sections/'+id+'.js');return S[id]},raw0:id=>S[id],async load(id){const d=await api.load0(id);return api.layer?api.layer.get(id,d):d},
+ async need(n){if(!api[{terms:'T',studies:'ST',reports:'RP',cluster:'K',inq:'INQ',fill:'FL'}[n]])await script('data/'+n+'.js')}
 };
-function prep(d){d.fam=c=>C.by[c].family;d.gn={};for(const c of d.cs){d.gn[c]=new Map();d.nodes[c].forEach((n,i)=>{if(!d.gn[c].has(n.g))d.gn[c].set(n.g,[]);d.gn[c].get(n.g).push(i)})}return d}
+api.prep=d=>prep(d);function prep(d){d.fam=c=>C.by[c].family;d.gn={};for(const c of d.cs){d.gn[c]=new Map();d.nodes[c].forEach((n,i)=>{if(!d.gn[c].has(n.g))d.gn[c].set(n.g,[]);d.gn[c].get(n.g).push(i)})}return d}
 // ---------- העדפות ומחברת ----------
 const mem={};const store={get(k,f){try{const v=localStorage.getItem('r3.'+k);return v==null?(k in mem?mem[k]:f):JSON.parse(v)}catch{return k in mem?mem[k]:f}},set(k,v){mem[k]=v;try{localStorage.setItem('r3.'+k,JSON.stringify(v))}catch{}}};
 const pref=store.get('pref2',{cats:[0]});if(!Array.isArray(pref.cats)||!pref.cats.length)pref.cats=[0];api.store=store;api.pref=pref;api.savePref=()=>store.set('pref2',pref);
@@ -21,7 +21,7 @@ api.isKab=g=>api.cat(g.t,g.sf)===0;api.showT=(t,sf)=>pref.cats.includes(api.cat(
 api.show=g=>!g.x&&api.showT(g.t,g.sf);
 api.catCol=['#7b3fa0','#0b8583','#c2307a','#7d5a3c','#4f8a1c','#5b6b76','#a88a00'];(()=>{const e=document.createElement('style');e.textContent=api.catCol.map((c,i)=>`.t${i}{--tc:${c}}`).join('');document.head.append(e)})();api.tint=(h,p)=>'#'+[1,3,5].map(i=>Math.round(255-(255-parseInt(h.slice(i,i+2),16))*p).toString(16).padStart(2,'0')).join('');api.kabOnly=()=>pref.cats.length===1&&pref.cats[0]===0;api.allCats=()=>pref.cats.length===7;
 api.catText=()=>api.kabOnly()?'מושגים קבליים בלבד':api.allCats()?'כל סוגי המושגים':api.list(pref.cats.map(i=>C.cats[i].name),7);
-api.typeBar=()=>`<b>אילו מושגים נספרים</b><div class="seg"><button data-cats="0" aria-pressed="${api.kabOnly()}">קבליים בלבד</button><button data-cats="all" aria-pressed="${api.allCats()}">כולם</button></div><span class="muted small">או לפי סוג:</span>${C.cats.map((c,i)=>`<button class="tg" role="switch" style="--tc:${api.catCol[i]}" data-cat="${i}" aria-checked="${pref.cats.includes(i)}"><i></i>${c.name}</button>`).join('')}`;
+api.typeBar=()=>`<b>אילו מושגים נספרים</b><div class="seg"><button data-cats="0" aria-pressed="${api.kabOnly()}">קבליים בלבד</button><button data-cats="all" aria-pressed="${api.allCats()}">כולם</button></div><span class="muted small ors">או לפי סוג:</span>${C.cats.map((c,i)=>`<button class="tg" role="switch" style="--tc:${api.catCol[i]}" data-cat="${i}" aria-checked="${pref.cats.includes(i)}"><i></i>${c.name}</button>`).join('')}`;
 api.name=c=>C.by[c].name;api.short=c=>C.by[c].short;api.secName=id=>C.sec[id].n;api.secNo=id=>id.replace('_','.');
 api.books=['בראשית','שמות','ויקרא','במדבר','דברים'];api.book=id=>C.sec[id].v.split(' ')[0];
 // ---------- כתובות ----------
