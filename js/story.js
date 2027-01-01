@@ -23,7 +23,7 @@ R3.sq=(D,l,from,fr)=>l.map(y=>quote(D,y,from,fr,new Set(l.map(z=>z.s)).size>1)).
 let init;R3.story=async(root,id)=>{if(!init){init=1;R3.storyInit();R3.storyInitS()}const S=R3.stories[id];if(!S)return;await R3.need('cluster');await R3.need('inq');const D={};await Promise.all(S.need.map(async s=>{D[s]=await R3.load0(s)}));if(!root.isConnected)return;
  const from=S.from||'q-'+id,sid=i=>`s-${id}-${i}`,shot=(x,i)=>{const fr=sid(i),o={from,fr};return`<article class="sshot" id="${fr}"><p class="kick">${x.k}</p><h3>${x.t}</h3>${x.f?`<figure class="snap"><figcaption>צילום מצב · ${x.cap}</figcaption>${x.f(D,o)}</figure>`:''}${(x.q||[]).map(y=>quote(D,y,from,fr,new Set(x.q.map(z=>z.s)).size>1)).join('')}<p>${x.w}</p><p class="learn"><b>מה לומדים מזה.</b> ${x.l}</p></article>`};
  const ok=S.ok?S.ok():true,n=S.shots.length,el=document.createElement('section');el.className='story';el.id='story';
- R3.layer.plain(()=>{el.innerHTML=`${S.t?`<h2 class="sth">${S.t}</h2>`:''}<p class="lead">${S.lead}</p>
+ R3.layer.plain(()=>{el.innerHTML=`${S.t?`<h2 class="sth">${S.t}</h2>`:''}<p class="lead">${S.lead}</p>${R3.sharpBox(id)}
  <section class="sheet step k-far" id="${sid('set')}"><p class="kick">1 · כך כיוונתי את הכלי</p>${S.set}${S.apply?`<p class="row"><button class="btn" data-sset>להחזיר את הכלי להגדרות האלה</button><span class="small muted">${ok?'הכלי למעלה מוצג עכשיו בהגדרות האלה.':'הכלי למעלה מוצג עכשיו בהגדרות אחרות. הסיפור אינו משתנה.'}</span></p>`:''}</section>
  <section class="sheet step k-far" id="${sid('out')}"><p class="kick">2 · מה יצא</p>${S.out(D)}</section>
  <section class="sheet step k-near"><p class="kick">3 · איך זה נראה בטקסטים</p>${S.shots.map(shot).join('')}</section>

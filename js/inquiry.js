@@ -56,7 +56,7 @@ R3.claimCard=(el,id,c)=>{const k='rule.'+id,v=R3.store.get(k,{d:'',t:''}),O=['ט
 R3.inquiry=async(root,x,q,extra)=>{const I=R3.inquiries[x.id];await R3.need('cluster');await R3.need('inq');const has=c=>c&&R3.C.by[c]&&c!=='RAMBAN',a=has(q.a)?q.a:I.a,b=has(q.b)&&q.b!==a?q.b:a!==I.b?I.b:I.a,own=(a===I.a&&b===I.b)||(a===I.b&&b===I.a);
  const D={};await Promise.all(I.need.map(async s=>{D[s]=await R3.load0(s)}));const h=R3.layer.plain(()=>I.steps(D,(s,y,fr)=>R3.duo(D[s],y,I.a,I.b,x.id,fr)));
  root.innerHTML=`<div class="study inq"><p><a href="#/studies">כל העיונים</a></p><p class="muted" style="margin:0"><b>שאלת מחקר ${I.no}</b></p><h1>${esc(x.t)}</h1><p class="lead" style="margin-top:8px">${esc(I.q)}</p>
- <section class="sheet ans"><div class="row spread"><h2>התשובה בקצרה</h2><span class="lvl">${I.level}</span></div>${I.answer}</section>
+ <section class="sheet ans"><div class="row spread"><h2>התשובה בקצרה</h2><span class="lvl">${I.level}</span></div>${I.answer}</section>${R3.sharpBox(x.id)}
  <nav class="steps" aria-label="מהלך הניתוח">${h.map((s,i)=>`<a href="${R3.href('study/'+x.id,{el:s.id})}"><small>${s.k}</small>${s.nav}</a>`).join('')}</nav>
  ${h.map((s,i)=>`<section class="sheet step k-${s.k==='גרף'?'far':s.k==='טקסט'?'near':'sum'}" id="${s.id}"><p class="kick">${i+1} · ${s.k}</p><h2>${s.t}</h2>${s.h}</section>`).join('')}${extra}</div>`;
  const Zm=$('#zmap');

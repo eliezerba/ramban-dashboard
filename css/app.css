@@ -192,3 +192,5 @@ html{overflow-y:scroll}html:has(body.eng){overflow:hidden}.eng .top{padding-inli
 @media(max-width:1180px){[data-area=check] .work{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:760px){[data-area=check] .work{grid-template-columns:minmax(0,1fr)}.types .lay{margin-inline-start:0;border:0;padding:0}}
 .cktop{display:grid;grid-template-columns:minmax(0,auto) minmax(300px,1fr);gap:18px;align-items:start}.cktop .why{margin:0}
 @media(max-width:1750px){.types .ors{display:none}}@media(max-width:1100px){.cktop{grid-template-columns:minmax(0,1fr)}}
+.sharp{border-inline-start:6px solid #e0a100;margin-top:16px}.sharp h2{margin-bottom:10px}.sharp dd{line-height:1.7;font-size:18px}.sharp dd .conf{margin-inline-end:6px}
+.ctt td.on2{background:#fbeadf}.ctt td.num{white-space:nowrap}
