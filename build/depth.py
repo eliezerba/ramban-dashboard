@@ -112,3 +112,10 @@ h = re.sub(r'<style>\.site-header.*?</body>', '</body>', h, flags=re.S)
 h = rep(h, '<link rel="stylesheet" href="./app.css" />', '<link rel="stylesheet" href="./app.css" /><link rel="stylesheet" href="./theme.css" />')
 h = h.replace('class="tab-view is-active"', 'class="tab-view"')
 wr('index.html', h)
+
+# ---------- research: כפתורי המובאות עובדים גם כשפותחים את הקובץ מן המחשב ----------
+for f in ('view.js', 'bridge.js'):
+    p = os.path.join(OUT, 'research', f); t = open(p, encoding='utf8').read()
+    if "location.protocol" not in t:
+        t = t.replace("location.origin==='null'", "(location.protocol==='file:'||location.origin==='null')").replace("location.origin!=='null'", "location.protocol!=='file:'&&location.origin!=='null'")
+        open(p, 'w', encoding='utf8').write(t)

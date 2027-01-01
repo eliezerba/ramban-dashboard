@@ -10,7 +10,7 @@ const api={
  section(d){S[d.id]=prep(d)},corpus(d){C=d;d.by={};d.commentators.forEach((c,i)=>{c.i=i;d.by[c.id]=c});d.sec={};d.sections.forEach((s,i)=>{s.i=i;d.sec[s.id]=s});api.C=d},
  terms(d){T=d;api.T=d},studies(d){ST=d;api.ST=d},reports(d){RP=d;api.RP=d},
  async load(id){if(!S[id])await script('data/sections/'+id+'.js');return S[id]},
- async need(n){if(!api[{terms:'T',studies:'ST',reports:'RP',cluster:'K'}[n]])await script('data/'+n+'.js')}
+ async need(n){if(!api[{terms:'T',studies:'ST',reports:'RP',cluster:'K',inq:'INQ'}[n]])await script('data/'+n+'.js')}
 };
 function prep(d){d.fam=c=>C.by[c].family;d.gn={};for(const c of d.cs){d.gn[c]=new Map();d.nodes[c].forEach((n,i)=>{if(!d.gn[c].has(n.g))d.gn[c].set(n.g,[]);d.gn[c].get(n.g).push(i)})}return d}
 // ---------- העדפות ומחברת ----------

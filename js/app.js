@@ -8,12 +8,13 @@ R3.render=async()=>{const{p,q}=R3.parse(),k=p[0]==='read'&&(q.a||q.at)&&q.g==nul
  if(!(k==='depth'&&p[1]==='engine'))R3.engine(false);
  try{if(k==='read'){const s=p[1]||R3.pref.sec||'12';R3.pref.sec=R3.C.sec[s]?s:'12';R3.savePref();await R3.need('studies');await R3.read(main,s,q);document.title=R3.secName(R3.pref.sec)+' · סודות הרמב״ן'}
   else if(k==='pair'){const s=R3.C.sec[p[1]]?p[1]:R3.C.sec[R3.pref.sec]?R3.pref.sec:'12';R3.pref.sec=s;R3.savePref();await R3.pair(main,s,q)}
-  else if(k==='q'||k==='questions')R3.questions(main,p[1],q);else if(k==='studies'){await R3.need('studies');R3.studiesList(main)}else if(k==='study'){await R3.need('studies');R3.study(main,p[1],q)}
+  else if(k==='q'||k==='questions')R3.questions(main,p[1],q);else if(k==='studies'){await R3.need('studies');R3.studiesList(main)}else if(k==='study'){await R3.need('studies');await R3.study(main,p[1],q)}
   else if(k==='depth')await R3.depth(main,p[1],p[2]&&decodeURIComponent(p[2]));else if(k==='along')await R3.along(main,q);else if(k==='clusters')await R3.clusters(main,q);else if(k==='work')R3.work(main,p[1]);else if(k==='voice')await R3.voice(main,p[1],p[2]);else if(k==='term')await R3.term(main,p[1]);else R3.home(main)}
  catch(e){console.error(e);main.innerHTML=`<h1>הדף לא נטען</h1><p>${esc(e.message)}. כדאי לבדוק שכל תיקיית ramban-dashboard_3 הועתקה, ולרענן.</p>`}
- if(q.from&&(k==='read'||k==='pair')){const s=document.createElement('p');s.innerHTML=`<a class="btn" href="${R3.href('study/'+q.from,{st:1})}">חזרה לעיון</a>`;main.prepend(s)}
+ if(q.from&&(k==='read'||k==='pair')){const s=document.createElement('p');s.innerHTML=`<a class="btn" href="${R3.href(q.from==='list'?'studies':'study/'+q.from,q.rh?{rh:q.rh}:{el:q.fr||'st1'})}">חזרה לעיון</a>`;main.prepend(s)}
  if(k!=='read')document.title=($('h1',main)?.textContent||'')+' · סודות הרמב״ן';
- if(!q.at&&!q.part&&!q.st&&!q.g&&!q.p)scrollTo(0,last===key?y:0);last=key};
+ if(q.el)setTimeout(()=>R3.goEl(q.el),40);if(q.go)setTimeout(()=>$(q.go==='net'?'#netbox':'.tiles')?.scrollIntoView({block:'start'}),120);
+ if(!q.at&&!q.part&&!q.el&&!q.rh&&!q.go&&!q.g&&!q.p)scrollTo(0,last===key?y:0);last=key};
 // פקדים משותפים
 document.addEventListener('click',e=>{const rr=()=>{R3.savePref();const y=scrollY;R3.render().then(()=>scrollTo(0,y))},k=e.target.closest('[data-cats]'),c=e.target.closest('[data-cat]');if(k){R3.pref.cats=k.dataset.cats==='all'?[0,1,2,3,4,5,6]:[0];rr()}if(c){const i=+c.dataset.cat,L=R3.pref.cats,n=L.includes(i)?L.filter(x=>x!==i):[...L,i].sort();if(n.length){R3.pref.cats=n;rr()}}if(e.target.closest('[data-ask]'))note(true);if(!e.target.closest('#find'))$('.sugg')?.remove()});
 document.addEventListener('change',e=>{if(e.target.matches('[data-book]')){R3.pref.book=e.target.value;R3.savePref();R3.render()}});
@@ -34,4 +35,5 @@ const note=ask=>{$('.drawer')?.remove();const L=store.get('notes',[]),h=location
  draw();document.body.append(d);$('textarea',d).focus()};
 const alertBox=(d,t)=>{const p=document.createElement('p');p.className='conf m';p.textContent=t;$('#nf',d).before(p)};
 $('#nb').onclick=()=>$('.drawer')?$('.drawer').remove():note();document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('.drawer')?.remove();$('.sugg')?.remove();$('.pop')?.remove()}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="el="]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();R3.goEl(R3.parse().q.el)}});
 addEventListener('hashchange',R3.render);R3.render()})();
