@@ -23,6 +23,12 @@ for s in C['sections']:
         v = [0] * 7
         for g in S[c] & R: v[k(g)] += 1
         nr[c] = v
-    out[s['id']] = {'r': nr, 'p': P}
+    # בלי מה שנמצא רק בתוך מובאות מן הרמב״ן: כמה מושגים מכל סוג נשארים, וכמה מהם ברמב״ן
+    nq = {}
+    for c in cs:
+        q = [(x[0], x[1]) for x in d['par'].get(c + '|RAMBAN', [])] or [(x[2], x[3]) for x in d['par'].get('RAMBAN|' + c, [])]
+        T = {n['g'] for n in d['nodes'][c] if not G[n['g']].get('x') and not (n['s'] and all(any(a <= z[0] and z[1] <= b for a, b in q) for z in n['s']))}
+        nq[c] = [[sum(k(g) == i for g in A) for i in range(7)] for A in (T, T & R)]
+    out[s['id']] = {'r': nr, 'p': P, 'q': nq}
 js = 'R3.inq(' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ');'
 open(os.path.join(ROOT, 'inq.js'), 'w', encoding='utf8').write(js); print(len(js))

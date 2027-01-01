@@ -8,10 +8,10 @@ R3.render=async()=>{const{p,q}=R3.parse(),k=p[0]==='read'&&(q.a||q.at)&&q.g==nul
  if(!(k==='depth'&&p[1]==='engine'))R3.engine(false);
  try{if(k==='read'){const s=p[1]||R3.pref.sec||'12';R3.pref.sec=R3.C.sec[s]?s:'12';R3.savePref();await R3.need('studies');await R3.read(main,s,q);document.title=R3.secName(R3.pref.sec)+' · סודות הרמב״ן'}
   else if(k==='pair'){const s=R3.C.sec[p[1]]?p[1]:R3.C.sec[R3.pref.sec]?R3.pref.sec:'12';R3.pref.sec=s;R3.savePref();await R3.pair(main,s,q)}
-  else if(k==='q'||k==='questions')R3.questions(main,p[1],q);else if(k==='studies'){await R3.need('studies');R3.studiesList(main)}else if(k==='study'){await R3.need('studies');await R3.study(main,p[1],q)}
-  else if(k==='depth')await R3.depth(main,p[1],p[2]&&decodeURIComponent(p[2]));else if(k==='along')await R3.along(main,q);else if(k==='clusters')await R3.clusters(main,q);else if(k==='work')R3.work(main,p[1]);else if(k==='voice')await R3.voice(main,p[1],p[2]);else if(k==='term')await R3.term(main,p[1]);else R3.home(main)}
+  else if(k==='q'||k==='questions'){R3.questions(main,p[1],q);await R3.story(main,p[1])}else if(k==='studies'){await R3.need('studies');R3.studiesList(main)}else if(k==='study'){await R3.need('studies');await R3.study(main,p[1],q)}
+  else if(k==='depth')await R3.depth(main,p[1],p[2]&&decodeURIComponent(p[2]));else if(k==='along'){await R3.along(main,q);await R3.story(main,'along')}else if(k==='clusters'){await R3.clusters(main,q);await R3.story(main,'clusters')}else if(k==='work')R3.work(main,p[1]);else if(k==='voice')await R3.voice(main,p[1],p[2]);else if(k==='term')await R3.term(main,p[1]);else R3.home(main)}
  catch(e){console.error(e);main.innerHTML=`<h1>הדף לא נטען</h1><p>${esc(e.message)}. כדאי לבדוק שכל תיקיית ramban-dashboard_3 הועתקה, ולרענן.</p>`}
- if(q.from&&(k==='read'||k==='pair')){const s=document.createElement('p');s.innerHTML=`<a class="btn" href="${R3.href(q.from==='list'?'studies':'study/'+q.from,q.rh?{rh:q.rh}:{el:q.fr||'st1'})}">חזרה לעיון</a>`;main.prepend(s)}
+ if(q.from&&(k==='read'||k==='pair')){const s=document.createElement('p');s.innerHTML=`<a class="btn" href="${/^q-/.test(q.from)?R3.href(R3.storyBack(q.from),{el:q.fr}):R3.href(q.from==='list'?'studies':'study/'+q.from,q.rh?{rh:q.rh}:{el:q.fr||'st1'})}">${/^q-/.test(q.from)?'חזרה לסיפור':'חזרה לעיון'}</a>`;main.prepend(s)}
  if(k!=='read')document.title=($('h1',main)?.textContent||'')+' · סודות הרמב״ן';
  if(q.el)setTimeout(()=>R3.goEl(q.el),40);if(q.go)setTimeout(()=>$(q.go==='net'?'#netbox':'.tiles')?.scrollIntoView({block:'start'}),120);
  if(!q.at&&!q.part&&!q.el&&!q.rh&&!q.go&&!q.g&&!q.p)scrollTo(0,last===key?y:0);last=key};

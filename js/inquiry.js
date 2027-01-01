@@ -59,8 +59,10 @@ R3.inquiry=async(root,x,q,extra)=>{const I=R3.inquiries[x.id];await R3.need('clu
  <section class="sheet ans"><div class="row spread"><h2>התשובה בקצרה</h2><span class="lvl">${I.level}</span></div>${I.answer}</section>
  <nav class="steps" aria-label="מהלך הניתוח">${h.map((s,i)=>`<a href="${R3.href('study/'+x.id,{el:s.id})}"><small>${s.k}</small>${s.nav}</a>`).join('')}</nav>
  ${h.map((s,i)=>`<section class="sheet step k-${s.k==='גרף'?'far':s.k==='טקסט'?'near':'sum'}" id="${s.id}"><p class="kick">${i+1} · ${s.k}</p><h2>${s.t}</h2>${s.h}</section>`).join('')}${extra}</div>`;
- const note=$('#mapnote');if(note&&!own)note.innerHTML=`<p class="conf m">המפה מציגה עכשיו את ${esc(R3.short(a))} ו${esc(R3.short(b))}. שאר העיון עוסק ב${esc(R3.short(I.a))} ו${esc(R3.short(I.b))}. <a href="${R3.href('study/'+x.id,{el:'map'})}">חזרה לזוג של העיון</a></p>`;
+ const Zm=$('#zmap');
+ if(Zm){const note=$('#mapnote');if(note&&!own)note.innerHTML=`<p class="conf m">המפה מציגה עכשיו את ${esc(R3.short(a))} ו${esc(R3.short(b))}. שאר העיון עוסק ב${esc(R3.short(I.a))} ו${esc(R3.short(I.b))}. <a href="${R3.href('study/'+x.id,{el:'map'})}">חזרה לזוג של העיון</a></p>`;
  const m=/^z-/.test(q.el||'')?q.el.slice(2):null;if(m&&R3.C.sec[m])st(x.id).open=m;
- const Z=await R3.zika($('#zmap'),x.id,a,b,()=>R3.rankBox($('#zrank'),x.id,a,b));if(m)st(x.id).t=null;R3.rankBox($('#zrank'),x.id,a,b);R3.claimCard($('#zclaim'),x.id,I.claim);
- root.onclick=e=>{const t=e.target.closest('[data-zo]');if(t){if(!own)location.hash=R3.href('study/'+x.id,{el:'z-'+t.dataset.zo}).slice(1);else Z.open(t.dataset.zo)}}};
+ const Z=await R3.zika(Zm,x.id,a,b,()=>R3.rankBox($('#zrank'),x.id,a,b));if(m)st(x.id).t=null;R3.rankBox($('#zrank'),x.id,a,b);
+ root.onclick=e=>{const t=e.target.closest('[data-zo]');if(t){if(!own)location.hash=R3.href('study/'+x.id,{el:'z-'+t.dataset.zo}).slice(1);else Z.open(t.dataset.zo)}}}
+ I.live?.(x.id);R3.claimCard($('#zclaim'),x.id,I.claim)};
 })();

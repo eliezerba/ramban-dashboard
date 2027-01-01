@@ -42,7 +42,7 @@ api.par=(d,a,b)=>{const x=d.par[a+'|'+b];if(x)return x.map(p=>({a:[p[0],p[1]],b:
 api.shared=(d,a,b)=>[...d.gn[a].keys()].filter(g=>d.gn[b].has(g)&&api.show(d.groups[g]));
 api.mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 api.bookFilter=(id)=>!pref.book||api.book(id)===pref.book;
-api.list=(a,n=3)=>{a=a.slice(0,n);return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+(/^[א-ת]/.test(a.at(-1))?'':'־')+a.at(-1)};
+api.list=(a,n=3)=>{a=a.slice(0,n);return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+(/^[א-ת]/.test(a.at(-1).replace(/<[^>]*>/g,''))?'':'־')+a.at(-1)};
 api.count=(n,one,many)=>n===1?one:n+' '+many;
 api.neigh=(d,c,g)=>{const s=new Set();const N=d.nodes[c];d.edges[c].forEach(e=>{const x=N[e[0]].g,y=N[e[2]].g;if(x===y)return;if(x===g)s.add(y);if(y===g)s.add(x)});return s};
 api.differ=(d,a,b)=>api.shared(d,a,b).map(g=>{const x=api.neigh(d,a,g),y=api.neigh(d,b,g),i=[...x].filter(z=>y.has(z)).length;return{g,x,y,i}}).filter(o=>o.x.size>1&&o.y.size>1&&!o.i).sort((p,q)=>q.x.size+q.y.size-p.x.size-p.y.size);
